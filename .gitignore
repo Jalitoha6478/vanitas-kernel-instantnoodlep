@@ -1,0 +1,7 @@
+# Build deliverables (excluded from git; published via GitHub Releases instead)
+out/
+*.img
+*.zip
+*.tar.*
+*.log
+build-info.env

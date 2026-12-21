@@ -1,0 +1,224 @@
+name: Build Vanitas Kernel (instantnoodlep)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_mode:
+        description: "Publish mode (zero Actions Artifacts; deliverables go only to GitHub Releases)"
+        type: choice
+        required: true
+        default: "none"
+        options:
+          - "none"
+          - "prerelease"
+          - "release"
+      release_tag:
+        description: "Optional Release tag when release_mode != none (auto-generated if empty)"
+        type: string
+        required: false
+        default: ""
+      kernel_ref:
+        description: "LineageOS kernel ref: pinned, latest, branch name, or full 40-char SHA"
+        type: string
+        required: false
+        default: "pinned"
+      sukisu_ref:
+        description: "SukiSU-Nova ref: pinned, latest, branch name, or full 40-char SHA"
+        type: string
+        required: false
+        default: "pinned"
+      localversion:
+        description: "CONFIG_LOCALVERSION suffix (default: -perf)"
+        type: string
+        required: false
+        default: "-perf"
+      susfs_enable_log:
+        description: "Enable CONFIG_KSU_SUSFS_ENABLE_LOG (for debugging)"
+        type: boolean
+        required: false
+        default: false
+      ksu_debug:
+        description: "Enable CONFIG_KSU_DEBUG and disable CONFIG_KSU_NOPRINTK (for debugging)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vanitas-kernel-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build, Verify & Publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free disk space on runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+          df -h
+
+      - name: Install kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ca-certificates cpio curl device-tree-compiler \
+            diffutils findutils flex git kmod libelf-dev libssl-dev lz4 ncurses-dev patch perl \
+            python3 rsync tar unzip xz-utils zip zstd
+
+      - name: Build, verify, and package kernel
+        env:
+          WORK_DIR: /tmp/vanitas-kernel-work
+          DELIVER_DIR: ${{ github.workspace }}/out
+          KERNEL_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.kernel_ref || 'pinned' }}
+          SUKISU_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.sukisu_ref || 'pinned' }}
+          LOCALVERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.localversion || '-perf' }}
+          SUSFS_ENABLE_LOG: ${{ github.event_name == 'workflow_dispatch' && inputs.susfs_enable_log || 'false' }}
+          KSU_DEBUG: ${{ github.event_name == 'workflow_dispatch' && inputs.ksu_debug || 'false' }}
+          CLEAN_RESET: "1"
+          DISABLE_CCACHE: "1"
+        run: |
+          chmod +x scripts/build.sh scripts/verify.sh scripts/package.sh
+          bash scripts/build.sh
+
+      - name: Prepare release metadata & job summary
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_RELEASE_MODE: ${{ inputs.release_mode }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC1091
+          source out/build-info.env
+
+          SHOULD_PUBLISH="false"
+          IS_PRERELEASE="false"
+          TAG_NAME=""
+
+          if [ "$EVENT_NAME" = "push" ]; then
+            SHOULD_PUBLISH="true"
+            TAG_NAME="$REF_NAME"
+            if [[ "$TAG_NAME" =~ -(alpha|beta|rc) ]]; then
+              IS_PRERELEASE="true"
+            fi
+          else
+            if [ "$INPUT_RELEASE_MODE" = "release" ]; then
+              SHOULD_PUBLISH="true"
+              IS_PRERELEASE="false"
+            elif [ "$INPUT_RELEASE_MODE" = "prerelease" ]; then
+              SHOULD_PUBLISH="true"
+              IS_PRERELEASE="true"
+            fi
+
+            if [ "$SHOULD_PUBLISH" = "true" ]; then
+              if [ -n "$INPUT_RELEASE_TAG" ]; then
+                TAG_NAME="$INPUT_RELEASE_TAG"
+              else
+                TAG_NAME="ci-$(date -u +%Y%m%d)-${RUN_NUMBER}"
+              fi
+            fi
+          fi
+
+          IMAGE_MIB="$(python3 -c "print(f'{int(${IMAGE_FILE_SIZE})/(1024*1024):.2f}')")"
+          IMAGE_HDR_MIB="$(python3 -c "print(f'{int(${IMAGE_HDR_SIZE})/(1024*1024):.2f}')")"
+          SHA_BLOCK="$(cat out/SHA256SUMS.txt)"
+
+          cat > /tmp/release-notes.md <<EOF
+          ## Vanitas Kernel for OnePlus 8 Pro (\`instantnoodlep\` / SM8250)
+
+          ROM-agnostic kernel built for Android 16 / LineageOS 23.2-based ROMs (LineageOS 23.2, Evolution X 16, crDroid, etc.).
+
+          ### Build Details
+          | Field | Value |
+          |---|---|
+          | **Kernel Release** | \`${KERNEL_RELEASE}\` |
+          | **LineageOS Base** | [\`${KERNEL_SHORT_SHA}\`](https://github.com/LineageOS/android_kernel_oneplus_sm8250/commit/${KERNEL_SHA}) (ref: \`${KERNEL_REF_REQUESTED}\`) |
+          | **SukiSU-Nova** | [\`${SUKISU_SHORT_SHA}\`](https://github.com/SukiSU-Nova/SukiSU-Nova/commit/${SUKISU_SHA}) (ref: \`${SUKISU_REF_REQUESTED}\`) |
+          | **AnyKernel3** | [\`${AK3_SHORT_SHA}\`](https://github.com/osm0sis/AnyKernel3/commit/${AK3_SHA}) |
+          | **Toolchain** | Neutron Clang \`${CLANG_RELEASE}\` (\`${CLANG_VERSION}\`) |
+          | **ARM64 Image Size** | ${IMAGE_MIB} MiB file / ${IMAGE_HDR_MIB} MiB header (< 64 MiB SM8250 ABL limit) |
+          | **Build Toggles** | \`LOCALVERSION=${LOCALVERSION}\`, \`SUSFS_ENABLE_LOG=${SUSFS_ENABLE_LOG}\`, \`KSU_DEBUG=${KSU_DEBUG}\` |
+
+          ### Highlights
+          - **Root**: SukiSU-Nova (\`builtin-new\`, manager \`com.sukisu.nova\`)
+          - **Hiding**: SUSFS v2.4.0 backported to Linux 4.19 (inline hooks + compile-time kallsyms hiding)
+          - **Tombstone**: Native \`cgroup v2 freezer\` + \`BINDER_FREEZE\` (no Re-Kernel)
+          - **Tweaks**: \`CONFIG_LTO_NONE=y\` (SM8250 ABL 64 MiB stability), ZRAM ZSTD, TCP BBR + FQ default
+
+          ### Flashing Notes
+          - Flash \`${AK3_ZIP_NAME}\` via **Kernel Flasher** or custom recovery (preserves your ROM's stock ramdisk).
+          - If migrating from Magisk or another root method that patched your ramdisk, flash your ROM's stock \`boot.img\` first, then flash \`${AK3_ZIP_NAME}\`.
+          - Optional: flash \`dtbo.img\` via fastboot only if needed for DTBO sync.
+
+          ### SHA-256 Checksums
+          \`\`\`text
+          ${SHA_BLOCK}
+          \`\`\`
+          EOF
+
+          cat /tmp/release-notes.md >> "$GITHUB_STEP_SUMMARY"
+
+          {
+            echo "should_publish=${SHOULD_PUBLISH}"
+            echo "is_prerelease=${IS_PRERELEASE}"
+            echo "tag_name=${TAG_NAME}"
+            echo "ak3_zip_name=${AK3_ZIP_NAME}"
+            echo "kernel_release=${KERNEL_RELEASE}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish deliverables to GitHub Releases
+        if: steps.meta.outputs.should_publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ steps.meta.outputs.tag_name }}
+          IS_PRERELEASE: ${{ steps.meta.outputs.is_prerelease }}
+          AK3_ZIP_NAME: ${{ steps.meta.outputs.ak3_zip_name }}
+          KERNEL_RELEASE: ${{ steps.meta.outputs.kernel_release }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          TITLE="Vanitas Kernel ${TAG_NAME} (${KERNEL_RELEASE})"
+          ASSETS=(
+            "out/${AK3_ZIP_NAME}"
+            "out/dtbo.img"
+            "out/kernel.config"
+            "out/SHA256SUMS.txt"
+          )
+
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            echo "=== Release ${TAG_NAME} already exists; updating notes and assets ==="
+            gh release upload "$TAG_NAME" "${ASSETS[@]}" --clobber
+            if [ "$IS_PRERELEASE" = "true" ]; then
+              gh release edit "$TAG_NAME" --title "$TITLE" --notes-file /tmp/release-notes.md --prerelease
+            else
+              gh release edit "$TAG_NAME" --title "$TITLE" --notes-file /tmp/release-notes.md --prerelease=false
+            fi
+          else
+            echo "=== Creating GitHub Release ${TAG_NAME} ==="
+            CREATE_ARGS=(
+              "$TAG_NAME"
+              "${ASSETS[@]}"
+              --title "$TITLE"
+              --notes-file /tmp/release-notes.md
+            )
+            if [ "$IS_PRERELEASE" = "true" ]; then
+              CREATE_ARGS+=(--prerelease)
+            fi
+            if ! git rev-parse -q --verify "refs/tags/${TAG_NAME}" >/dev/null 2>&1; then
+              CREATE_ARGS+=(--target "$TARGET_SHA")
+            fi
+            gh release create "${CREATE_ARGS[@]}"
+          fi
