@@ -11,7 +11,7 @@
 - **Root 框架**：SukiSU-Nova（`builtin-new`，默认开启 `KSU_NOPRINTK` 与 `KSU_HOSTSREDIRECT`，管理器包名 `com.sukisu.nova`；注：KPM 需要 Linux 5.10+，4.19 不启用）
 - **内核隐藏**：SUSFS `v2.4.0`（`NON-GKI` Linux 4.19 向后移植，全套 Inline Hook + `SUS_PATH` / `SUS_MOUNT` / `SUS_KSTAT` / `SUS_MAP` / `SPOOF_UNAME` / `SPOOF_CMDLINE_OR_BOOTCONFIG` / `OPEN_REDIRECT` / `PRIORITY_UID_FILTER` / `HIDE_KSU_SUSFS_SYMBOLS`，编译期隐藏全部 KSU/SUSFS 符号）
 - **墓碑机制**：原生 `cgroup v2 freezer` + `BINDER_FREEZE`（未集成 Re-Kernel，零 `/proc/rekernel` 暴露）
-- **附加特性**：ZRAM ZSTD（`CONFIG_CRYPTO_ZSTD=y`）、TCP BBR + FQ 默认启用、无 `+`/`-dirty` 版本尾缀
+- **附加特性**：ZRAM ZSTD（`CONFIG_CRYPTO_ZSTD=y`）、TCP BBR + FQ 默认启用、自定义干净内核标识 `-Vanitas` 与构建者署名 `vanitas@instantnoodlep`（无 `+`/`-dirty` 尾缀）
 
 ### Release 产物清单
 
@@ -108,7 +108,7 @@ fastboot reboot
 - **Hide SUS Mounts for Non-SU Procs**：开启（自动对非 Root 应用隐藏模块挂载点）
 - **AVC Log Spoofing**：开启（自动将 SELinux AVC 日志中的 `ksu` 上下文伪装为 `priv_app`）
 - **Spoof Cmdline**：按需将 `/proc/cmdline` 中的 `androidboot.verifiedbootstate=orange` 替换为 `green`
-- **Spoof Uname**：默认 `uname -r` 已去除 `+` 和 `-dirty`；如有需要也可按需伪装为目标 ROM 原版内核版本串
+- **Spoof Uname**：默认内核版本串后缀为 `-Vanitas`（无 `+` 和 `-dirty`）；如需对敏感应用隐藏自定义内核名，可在 SUSFS 面板伪装为目标 ROM 原版内核版本串
 - **应用配置文件（App Profile）**：仅对真正需要 Root 的应用授权，其余普通应用保持默认 `Umount Modules + 无 SU` 隔离状态
 - **用户态配套（按需）**：搭配 Zygisk 实现 + TrickyStore（配合有效 keybox）+ HideMyApplist（HMA）
 

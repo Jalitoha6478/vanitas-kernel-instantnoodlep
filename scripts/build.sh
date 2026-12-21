@@ -27,7 +27,7 @@ SUKISU_REF="${SUKISU_REF:-pinned}"
 AK3_REF="${AK3_REF:-pinned}"
 
 # Optional build toggles (defaults match configs/custom.config)
-LOCALVERSION="${LOCALVERSION:--perf}"
+LOCALVERSION="${LOCALVERSION:--Vanitas}"
 SUSFS_ENABLE_LOG="${SUSFS_ENABLE_LOG:-false}"
 KSU_DEBUG="${KSU_DEBUG:-false}"
 CLEAN_RESET="${CLEAN_RESET:-1}"
@@ -174,8 +174,8 @@ grep -q 'source "drivers/kernelsu/Kconfig"' drivers/Kconfig || sed -i '/endmenu/
 cp "$PROJECT_DIR/configs/custom.config" arch/arm64/configs/vendor/custom.config
 
 # 4. Configure and compile
-export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-build-user}"
-export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-build-host}"
+export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-vanitas}"
+export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-instantnoodlep}"
 
 CC_CMD="clang"
 if [ "$DISABLE_CCACHE" != "1" ] && command -v ccache >/dev/null 2>&1; then
@@ -256,6 +256,8 @@ AK3_SHORT_SHA=${AK3_SHA:0:12}
 CLANG_RELEASE=${CLANG_RELEASE}
 CLANG_VERSION="${CLANG_VER}"
 LOCALVERSION=${LOCALVERSION}
+BUILD_USER=${KBUILD_BUILD_USER}
+BUILD_HOST=${KBUILD_BUILD_HOST}
 SUSFS_ENABLE_LOG=${SUSFS_ENABLE_LOG}
 KSU_DEBUG=${KSU_DEBUG}
 IMAGE_FILE_SIZE=${IMAGE_FILE_SIZE}

@@ -22,7 +22,7 @@
   - 遵循 SM8250 ABL 64 MiB 镜像对齐边界，采用 `CONFIG_LTO_NONE=y` 并关闭 CFI/SCS/KFENCE，避免重启 900E 崩溃
   - ZRAM ZSTD（`CONFIG_CRYPTO_ZSTD=y`）
   - TCP BBR + FQ 默认启用（`CONFIG_DEFAULT_BBR=y`）
-  - 去除 `+` / `-dirty` 版本尾缀，保持干净的 `uname -r`
+  - 自定义干净版本尾缀 `-Vanitas` 与构建署名 `vanitas@instantnoodlep`（去除 `+` / `-dirty`）
 - **ROM 通用产物**：仅输出与特定 ROM ramdisk 解耦的通用交付物：`AnyKernel3-vanitas-kernel-instantnoodlep-*.zip`、`dtbo.img`、`kernel.config`、`SHA256SUMS.txt`
 - **可复现与自动化 CI**：通过 [`versions.env`](versions.env) 锁定上游 Commit SHA，内建 `scripts/verify.sh` 自动门禁（校验 `Image < 64 MiB`、`.config` 断言、编译期 `kallsyms` 零泄漏）；GitHub Actions **零 Artifact、零 Cache 占用**，产物直接发布至 [GitHub Releases](https://github.com/Jalitoha6478/vanitas-kernel-instantnoodlep/releases)
 
@@ -44,7 +44,7 @@
 | `release_tag` | *(留空自动生成)* | 发布模式非 `none` 时的自定义 Tag 名 |
 | `kernel_ref` | `pinned` | `pinned`（锁定 SHA）/ `latest`（跟踪 `lineage-23.2` 最新）/ 任意分支或 40 位 SHA |
 | `sukisu_ref` | `pinned` | `pinned`（锁定 SHA）/ `latest`（跟踪 `builtin-new` 最新）/ 任意分支或 40 位 SHA |
-| `localversion` | `-perf` | 自定义 `CONFIG_LOCALVERSION` 尾缀 |
+| `localversion` | `-Vanitas` | 自定义 `CONFIG_LOCALVERSION` 尾缀 |
 | `susfs_enable_log` | `false` | 调试用：开启 `CONFIG_KSU_SUSFS_ENABLE_LOG` |
 | `ksu_debug` | `false` | 调试用：开启 `CONFIG_KSU_DEBUG` 并关闭 `CONFIG_KSU_NOPRINTK` |
 
@@ -86,7 +86,7 @@ Reproducible open-source kernel builder for **OnePlus 8 Pro (`instantnoodlep` / 
 - **Root**: [`SukiSU-Nova`](https://github.com/SukiSU-Nova/SukiSU-Nova) (`builtin-new`, `KSU_NOPRINTK=y`, `KSU_HOSTSREDIRECT=y`, manager `com.sukisu.nova`; note: KPM requires Linux 5.10+ upstream and is not applicable on 4.19)
 - **Kernel Hiding**: Backported **SUSFS v2.4.0** for Linux 4.19 ([`patches/0001-susfs-v2.4.0-4.19.patch`](patches/0001-susfs-v2.4.0-4.19.patch)) with full inline hooks and compile-time `kallsyms` symbol hiding (0 exposed KSU/SUSFS symbols in release builds)
 - **Freezer / Tombstone**: Native `cgroup v2 freezer` + `BINDER_FREEZE` (no Re-Kernel)
-- **Stability & Tweaks**: `CONFIG_LTO_NONE=y` with CFI/SCS/KFENCE disabled to keep ARM64 `Image` safely under the 64 MiB SM8250 ABL limit, ZRAM ZSTD (`CONFIG_CRYPTO_ZSTD=y`), default TCP BBR + FQ, clean `uname -r` without `+` or `-dirty`
+- **Stability & Tweaks**: `CONFIG_LTO_NONE=y` with CFI/SCS/KFENCE disabled to keep ARM64 `Image` safely under the 64 MiB SM8250 ABL limit, ZRAM ZSTD (`CONFIG_CRYPTO_ZSTD=y`), default TCP BBR + FQ, clean `-Vanitas` version string (`vanitas@instantnoodlep`, no `+` or `-dirty`)
 - **ROM-Agnostic Deliverables**: Publishes `AnyKernel3-vanitas-kernel-instantnoodlep-*.zip`, `dtbo.img`, `kernel.config`, and `SHA256SUMS.txt` directly to [GitHub Releases](https://github.com/Jalitoha6478/vanitas-kernel-instantnoodlep/releases) (zero GitHub Actions artifact/cache storage usage)
 - **Reproducible & Verified CI**: Upstream revisions are pinned in [`versions.env`](versions.env) (overridable via `workflow_dispatch`), and every build runs automated gates in [`scripts/verify.sh`](scripts/verify.sh) checking ARM64 `Image < 64 MiB`, `.config` assertions, clean `kernel.release`, and compile-time `kallsyms` symbol hiding
 

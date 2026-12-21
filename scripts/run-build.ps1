@@ -12,7 +12,7 @@ param(
     [string]$WslDistro = "openSUSE-Tumbleweed",
     [string]$KernelRef = "pinned",
     [string]$SukiSuRef = "pinned",
-    [string]$LocalVersion = "-perf",
+    [string]$LocalVersion = "-Vanitas",
     [switch]$SusfsEnableLog,
     [switch]$KsuDebug,
     [switch]$CleanReset = $true

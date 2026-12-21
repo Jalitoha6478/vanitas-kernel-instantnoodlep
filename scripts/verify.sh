@@ -10,7 +10,7 @@ set -euo pipefail
 
 WORK_DIR="${WORK_DIR:-$HOME/vanitas-kernel-work}"
 OUT_BUILD="${OUT_BUILD:-$WORK_DIR/out-build}"
-LOCALVERSION="${LOCALVERSION:--perf}"
+LOCALVERSION="${LOCALVERSION:--Vanitas}"
 SUSFS_ENABLE_LOG="${SUSFS_ENABLE_LOG:-false}"
 KSU_DEBUG="${KSU_DEBUG:-false}"
 
