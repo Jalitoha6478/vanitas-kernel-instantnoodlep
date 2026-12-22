@@ -27,7 +27,7 @@ $KsuDebugFlag = if ($KsuDebug) { "true" } else { "false" }
 if ($Backend -eq "WSL") {
     $WslProjectPath = ($ProjectRoot -replace '^([A-Za-z]):', { "/mnt/$($_.Groups[1].Value.ToLower())" }) -replace '\\', '/'
     Write-Host "[*] Running build inside WSL2 ($WslDistro) -> $WslProjectPath/scripts/build.sh" -ForegroundColor Cyan
-    $cmd = "CLEAN_RESET='$ResetFlag' KERNEL_REF='$KernelRef' SUKISU_REF='$SukiSuRef' LOCALVERSION='$LocalVersion' SUSFS_ENABLE_LOG='$SusfsLogFlag' KSU_DEBUG='$KsuDebugFlag' bash '$WslProjectPath/scripts/build.sh'"
+    $cmd = "CLEAN_RESET='$ResetFlag' KERNEL_REF='$KernelRef' SUKISU_REF='$SukiSuRef' KERNEL_LOCALVERSION='$LocalVersion' SUSFS_ENABLE_LOG='$SusfsLogFlag' KSU_DEBUG='$KsuDebugFlag' bash '$WslProjectPath/scripts/build.sh'"
     wsl -d $WslDistro -- bash -lc $cmd
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } else {
@@ -45,7 +45,7 @@ if ($Backend -eq "WSL") {
         -e CLEAN_RESET=$ResetFlag `
         -e KERNEL_REF=$KernelRef `
         -e SUKISU_REF=$SukiSuRef `
-        -e LOCALVERSION=$LocalVersion `
+        -e KERNEL_LOCALVERSION=$LocalVersion `
         -e SUSFS_ENABLE_LOG=$SusfsLogFlag `
         -e KSU_DEBUG=$KsuDebugFlag `
         vanitas-kernel-builder `

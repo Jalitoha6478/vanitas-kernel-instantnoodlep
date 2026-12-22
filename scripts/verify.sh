@@ -10,7 +10,7 @@ set -euo pipefail
 
 WORK_DIR="${WORK_DIR:-$HOME/vanitas-kernel-work}"
 OUT_BUILD="${OUT_BUILD:-$WORK_DIR/out-build}"
-LOCALVERSION="${LOCALVERSION:--Vanitas}"
+KERNEL_LOCALVERSION="${KERNEL_LOCALVERSION:--Vanitas}"
 SUSFS_ENABLE_LOG="${SUSFS_ENABLE_LOG:-false}"
 KSU_DEBUG="${KSU_DEBUG:-false}"
 
@@ -124,8 +124,8 @@ do
   require_cfg_disabled "$sym"
 done
 
-if ! grep -qx "CONFIG_LOCALVERSION=\"${LOCALVERSION}\"" "$CFG_FILE"; then
-  echo "[FAIL] Expected CONFIG_LOCALVERSION=\"${LOCALVERSION}\" in $CFG_FILE" >&2
+if ! grep -qx "CONFIG_LOCALVERSION=\"${KERNEL_LOCALVERSION}\"" "$CFG_FILE"; then
+  echo "[FAIL] Expected CONFIG_LOCALVERSION=\"${KERNEL_LOCALVERSION}\" in $CFG_FILE" >&2
   exit 1
 fi
 
@@ -151,6 +151,16 @@ echo "  kernel.release: $KREL"
 if [[ "$KREL" == *"+"* ]] || [[ "$KREL" == *"-dirty"* ]]; then
   echo "[FAIL] kernel.release contains '+' or '-dirty': $KREL" >&2
   exit 1
+fi
+if [ -n "$KERNEL_LOCALVERSION" ]; then
+  if [[ "$KREL" != *"$KERNEL_LOCALVERSION" ]]; then
+    echo "[FAIL] kernel.release does not end with '${KERNEL_LOCALVERSION}': $KREL" >&2
+    exit 1
+  fi
+  if [[ "$KREL" == *"${KERNEL_LOCALVERSION}${KERNEL_LOCALVERSION}" ]]; then
+    echo "[FAIL] kernel.release has duplicated localversion '${KERNEL_LOCALVERSION}': $KREL" >&2
+    exit 1
+  fi
 fi
 echo "[PASS] Clean kernel.release verified."
 

@@ -33,7 +33,6 @@
    - **SukiSU-Nova 管理器 APK**：从 [SukiSU-Nova Releases](https://github.com/SukiSU-Nova/SukiSU-Nova/releases) 下载对应版本。
    - **当前 ROM 官方原版 `boot.img`**：用于清理旧 Magisk ramdisk 或异常回滚救砖。
 3. **备份当前槽位分区**：在已有 Root 环境下，推荐先用 **Kernel Flasher** 备份当前活动槽位（`a` 或 `b`）的 `boot` 与 `dtbo` 分区镜像并拷贝到电脑。
-4. **KonaBess 用户注意**：如果你使用 **KonaBess** 调整过 GPU 降压/超频，请先在 KonaBess 内**导出/备份配置**（刷入新内核会替换 DTB 中的 GPU 频压表，稳定后再重新导入）。
 
 ---
 
@@ -134,10 +133,10 @@ adb shell settings put global cached_apps_freezer enabled
 
 ---
 
-## 6. 刷机后 ADB 特性核验与 KonaBess 恢复
+## 6. 刷机后 ADB 特性核验
 
 ```powershell
-# 1. 内核版本（应无 + 或 -dirty 尾缀）
+# 1. 内核版本（应为 *-Vanitas 且无 + 或 -dirty 尾缀）
 adb shell uname -a
 
 # 2. TCP BBR 默认生效（应输出 bbr）
@@ -152,9 +151,6 @@ adb shell grep freezer /proc/cgroups
 # 5. 检查 /proc/kallsyms 是否零 KSU/SUSFS 符号泄漏（需 Root 下自检，正常应无输出）
 adb shell "su -c 'grep -iE \"susfs|kernelsu|sukisu|^.* ksu_\" /proc/kallsyms | head'"
 ```
-
-**KonaBess GPU 配置恢复**：  
-确认新内核日常稳定后，在 **KonaBess / KonaBess Next** 中重新导入此前备份的 GPU 频压配置并重打包刷入即可（KonaBess 仅修改 DTB 节点，不影响内核 `Image` 内的 SukiSU-Nova 与 SUSFS）。
 
 ---
 

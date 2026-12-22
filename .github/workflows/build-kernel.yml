@@ -82,7 +82,7 @@ jobs:
           DELIVER_DIR: ${{ github.workspace }}/out
           KERNEL_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.kernel_ref || 'pinned' }}
           SUKISU_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.sukisu_ref || 'pinned' }}
-          LOCALVERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.localversion || '-Vanitas' }}
+          KERNEL_LOCALVERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.localversion || '-Vanitas' }}
           SUSFS_ENABLE_LOG: ${{ github.event_name == 'workflow_dispatch' && inputs.susfs_enable_log || 'false' }}
           KSU_DEBUG: ${{ github.event_name == 'workflow_dispatch' && inputs.ksu_debug || 'false' }}
           CLEAN_RESET: "1"
@@ -151,7 +151,7 @@ jobs:
           | **Toolchain** | Neutron Clang \`${CLANG_RELEASE}\` (\`${CLANG_VERSION}\`) |
           | **Builder** | \`${BUILD_USER}@${BUILD_HOST}\` |
           | **ARM64 Image Size** | ${IMAGE_MIB} MiB file / ${IMAGE_HDR_MIB} MiB header (< 64 MiB SM8250 ABL limit) |
-          | **Build Toggles** | \`LOCALVERSION=${LOCALVERSION}\`, \`SUSFS_ENABLE_LOG=${SUSFS_ENABLE_LOG}\`, \`KSU_DEBUG=${KSU_DEBUG}\` |
+          | **Build Toggles** | \`LOCALVERSION=${KERNEL_LOCALVERSION}\`, \`SUSFS_ENABLE_LOG=${SUSFS_ENABLE_LOG}\`, \`KSU_DEBUG=${KSU_DEBUG}\` |
 
           ### Highlights
           - **Root**: SukiSU-Nova (\`builtin-new\`, manager \`com.sukisu.nova\`)

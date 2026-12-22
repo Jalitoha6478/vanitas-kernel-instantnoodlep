@@ -27,7 +27,10 @@ SUKISU_REF="${SUKISU_REF:-pinned}"
 AK3_REF="${AK3_REF:-pinned}"
 
 # Optional build toggles (defaults match configs/custom.config)
-LOCALVERSION="${LOCALVERSION:--Vanitas}"
+# Note: Use KERNEL_LOCALVERSION (and unset LOCALVERSION) because Linux Kbuild
+# automatically appends an exported LOCALVERSION env var on top of CONFIG_LOCALVERSION.
+KERNEL_LOCALVERSION="${KERNEL_LOCALVERSION:--Vanitas}"
+unset LOCALVERSION
 SUSFS_ENABLE_LOG="${SUSFS_ENABLE_LOG:-false}"
 KSU_DEBUG="${KSU_DEBUG:-false}"
 CLEAN_RESET="${CLEAN_RESET:-1}"
@@ -204,12 +207,12 @@ echo "=== Generating merged defconfig ==="
 make "${MAKE_ARGS[@]}" vendor/kona-perf_defconfig vendor/oplus.config vendor/custom.config
 
 # Apply safe optional overrides cleanly via Linux scripts/config
-if [ -n "$LOCALVERSION" ]; then
-  if [[ "$LOCALVERSION" =~ [\"\'\\[:space:]] ]]; then
-    echo "[ERROR] Invalid LOCALVERSION value (contains whitespace or quotes): $LOCALVERSION" >&2
+if [ -n "$KERNEL_LOCALVERSION" ]; then
+  if [[ "$KERNEL_LOCALVERSION" =~ [\"\'\\[:space:]] ]]; then
+    echo "[ERROR] Invalid KERNEL_LOCALVERSION value (contains whitespace or quotes): $KERNEL_LOCALVERSION" >&2
     exit 1
   fi
-  "$SRC_DIR/scripts/config" --file "$OUT_BUILD/.config" --set-str CONFIG_LOCALVERSION "$LOCALVERSION"
+  "$SRC_DIR/scripts/config" --file "$OUT_BUILD/.config" --set-str CONFIG_LOCALVERSION "$KERNEL_LOCALVERSION"
 fi
 
 if is_true "$SUSFS_ENABLE_LOG"; then
@@ -232,7 +235,7 @@ make "${MAKE_ARGS[@]}" Image dtbs
 # 5. Run automated post-build verification gates
 echo "=== Running post-build verification gates ==="
 OUT_BUILD="$OUT_BUILD" \
-LOCALVERSION="$LOCALVERSION" \
+KERNEL_LOCALVERSION="$KERNEL_LOCALVERSION" \
 SUSFS_ENABLE_LOG="$SUSFS_ENABLE_LOG" \
 KSU_DEBUG="$KSU_DEBUG" \
   bash "$PROJECT_DIR/scripts/verify.sh"
@@ -255,7 +258,7 @@ AK3_SHA=${AK3_SHA}
 AK3_SHORT_SHA=${AK3_SHA:0:12}
 CLANG_RELEASE=${CLANG_RELEASE}
 CLANG_VERSION="${CLANG_VER}"
-LOCALVERSION=${LOCALVERSION}
+KERNEL_LOCALVERSION=${KERNEL_LOCALVERSION}
 BUILD_USER=${KBUILD_BUILD_USER}
 BUILD_HOST=${KBUILD_BUILD_HOST}
 SUSFS_ENABLE_LOG=${SUSFS_ENABLE_LOG}
