@@ -23,7 +23,7 @@
   - TCP BBR + FQ 默认启用（`CONFIG_DEFAULT_BBR=y`）
   - 自定义干净版本尾缀 `-Vanitas` 与构建署名 `vanitas@instantnoodlep`（去除 `+` / `-dirty`）
 - **ROM 通用产物**：在 [Releases](https://github.com/Jalitoha6478/vanitas-kernel-instantnoodlep/releases) 提供与特定 ROM ramdisk 解耦的通用包：`AnyKernel3-vanitas-kernel-instantnoodlep-*.zip`、`dtbo.img`、`kernel.config`、`SHA256SUMS.txt`
-- **可复现构建**：通过 [`versions.env`](versions.env) 锁定上游 Commit SHA，并内置 [`scripts/verify.sh`](scripts/verify.sh) 自动校验 `Image < 64 MiB`、`.config` 关键项及编译期 `kallsyms` 零泄漏
+- **可复现构建**：通过 [`versions.env`](versions.env) 锁定上游 Commit SHA，强制使用外部 `DTC_EXT`（`dtc >= 1.5.0`）避免 SM8250 ABL DTBO 挂起，并内置 [`scripts/verify.sh`](scripts/verify.sh) 自动校验 `Image < 64 MiB`、`.config` 关键项、编译期 `kallsyms` 零泄漏及 DTBO ABL 兼容性（`0` local-target fragment 与 `/__fixups__` 全量可解析）
 
 ### 快速刷入
 
@@ -71,7 +71,7 @@ Reproducible open-source kernel project for **OnePlus 8 Pro (`instantnoodlep` / 
 - **Freezer / Tombstone**: Native `cgroup v2 freezer` + `BINDER_FREEZE` (no Re-Kernel)
 - **Stability & Tweaks**: `CONFIG_LTO_NONE=y` with CFI/SCS/KFENCE disabled to keep ARM64 `Image` safely under the 64 MiB SM8250 ABL limit, ZRAM ZSTD (`CONFIG_CRYPTO_ZSTD=y`), default TCP BBR + FQ, clean `-Vanitas` version string (`vanitas@instantnoodlep`, no `+` or `-dirty`)
 - **ROM-Agnostic Deliverables**: Publishes `AnyKernel3-vanitas-kernel-instantnoodlep-*.zip`, `dtbo.img`, `kernel.config`, and `SHA256SUMS.txt` on [Releases](https://github.com/Jalitoha6478/vanitas-kernel-instantnoodlep/releases)
-- **Reproducible & Verified**: Upstream revisions are pinned in [`versions.env`](versions.env), and [`scripts/verify.sh`](scripts/verify.sh) validates ARM64 `Image < 64 MiB`, `.config` assertions, clean `kernel.release`, and compile-time `kallsyms` hiding
+- **Reproducible & Verified**: Upstream revisions are pinned in [`versions.env`](versions.env), builds enforce external `DTC_EXT` (`dtc >= 1.5.0`) so `/plugin/` overlays merge local label references cleanly for SM8250 ABL, and [`scripts/verify.sh`](scripts/verify.sh) validates ARM64 `Image < 64 MiB`, `.config` assertions, clean `kernel.release`, compile-time `kallsyms` hiding, and DTBO ABL compatibility (0 local-target fragments and all `/__fixups__` symbols present in base DTBs)
 
 ### Flashing Quickstart
 

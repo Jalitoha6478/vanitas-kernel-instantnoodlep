@@ -64,16 +64,18 @@ printf '  %s\n' "${DTB_LIST[@]}"
 cat "${DTB_LIST[@]}" > "$WORK_STAGE/dtb"
 
 echo "DTBO count: ${#DTBO_LIST[@]}"
+printf '  %s\n' "${DTBO_LIST[@]}"
 python3 "$MKDTBOIMG" create "$WORK_STAGE/dtbo.img" --page_size=4096 "${DTBO_LIST[@]}"
 
-# Verify DTBO header magic (0xd7b7ab1e big-endian)
+# Verify DTBO header magic (0xd7b7ab1e big-endian) and page_size (4096)
 python3 - "$WORK_STAGE/dtbo.img" << 'PYEOF'
 import struct, sys
 with open(sys.argv[1], "rb") as f:
-    magic, total_size, hdr_size, entry_size, entry_count = struct.unpack(">5I", f.read(20))
+    magic, total_size, hdr_size, entry_size, entry_count, entries_offset, page_size, version = struct.unpack(">8I", f.read(32))
 assert magic == 0xd7b7ab1e, f"Unexpected DTBO magic: 0x{magic:08x}"
 assert entry_count > 0, "DTBO entry count is 0"
-print(f"[PASS] dtbo.img verified: magic=0x{magic:08x}, total_size={total_size} bytes, entries={entry_count}")
+assert page_size == 4096, f"Unexpected DTBO page_size: {page_size} (expected 4096)"
+print(f"[PASS] dtbo.img verified: magic=0x{magic:08x}, total_size={total_size} bytes, page_size={page_size}, entries={entry_count}")
 PYEOF
 
 echo "=== [2/3] Building AnyKernel3 zip (Image + dtb) ==="

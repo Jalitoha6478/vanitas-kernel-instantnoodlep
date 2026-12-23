@@ -20,7 +20,7 @@
 | 文件 | 用途 |
 |---|---|
 | `AnyKernel3-vanitas-kernel-instantnoodlep-<kver>.zip` | AnyKernel3 通用卡刷包（仅替换 `Image` + `dtb`，保留当前 ROM 的 ramdisk），**主力刷入包** |
-| `dtbo.img` | 独立 DTBO 镜像（`page_size=4096`，含 Oplus SM8250 overlay），仅在需要与 LineageOS 23.2 DTBO 同步时按需刷入 |
+| `dtbo.img` | 独立 DTBO 镜像（`page_size=4096`，使用外部 `dtc >= 1.5.0` 编译以确保 `0` local-target fragment、兼容 SM8250 ABL），仅在需要与 LineageOS 23.2 DTBO 同步时按需刷入 |
 | `kernel.config` | 当次编译生效的完整 `.config`（供查验配置） |
 | `SHA256SUMS.txt` | 所有发布文件的 SHA-256 校验值 |
 

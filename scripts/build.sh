@@ -95,7 +95,8 @@ RESOLVED_AK3_REF="$(resolve_ref "$AK3_REF" "$AK3_COMMIT" "$AK3_BRANCH")"
 
 mkdir -p "$WORK_DIR" "$REFS_DIR" "$TOOLS_DIR" "$DELIVER_DIR" "$(dirname "$SRC_DIR")"
 
-# 1. Toolchain & DTBO packaging tool (avoid accidentally picking host /usr/bin/clang on GHA)
+# 1. Toolchain, external DTC (>= 1.5.0), & DTBO packaging tool
+# (avoid accidentally picking host /usr/bin/clang on GHA)
 CLANG_BIN_DIR=""
 if [ -x "$TOOLS_DIR/clang/bin/clang" ]; then
   CLANG_BIN_DIR="$TOOLS_DIR/clang/bin"
@@ -111,9 +112,35 @@ else
 fi
 export PATH="$CLANG_BIN_DIR:$PATH"
 
+# Require external dtc >= 1.5.0 (contains dgibson/dtc commit 0fcffda15e9f:
+# "Merge nodes with local target label references").
+# LineageOS/android_kernel_oneplus_sm8250's in-tree scripts/dtc is 1.4.6,
+# which unconditionally emits separate orphan fragments for local &label
+# references inside /plugin/ overlays — causing SM8250 ABL (libufdt) to hang.
+DTC_EXT="${DTC_EXT:-$(command -v dtc || true)}"
+if [ -z "$DTC_EXT" ] || [ ! -x "$DTC_EXT" ]; then
+  echo "[ERROR] External dtc (>= 1.5.0) not found. Install device-tree-compiler or set DTC_EXT." >&2
+  exit 1
+fi
+DTC_VERSION="$("$DTC_EXT" --version)"
+python3 - "$DTC_VERSION" << 'PYEOF'
+import re, sys
+ver_str = sys.argv[1].strip()
+m = re.search(r"DTC\s+(\d+)\.(\d+)\.(\d+)", ver_str)
+if not m:
+    raise SystemExit(f"[ERROR] Could not parse DTC version from: {ver_str!r}")
+ver = tuple(int(x) for x in m.groups())
+if ver < (1, 5, 0):
+    raise SystemExit(
+        f"[ERROR] External dtc {ver_str!r} is too old (< 1.5.0). "
+        "dtc < 1.5.0 emits local-target fragments in /plugin/ overlays that hang SM8250 ABL."
+    )
+PYEOF
+
 echo "=== Toolchain ==="
 clang --version | head -n 2
 ld.lld --version | head -n 1
+echo "DTC_EXT=$DTC_EXT ($DTC_VERSION)"
 
 MKDTBOIMG_BIN=""
 if [ -x "$TOOLS_DIR/libufdt/mkdtboimg.py" ]; then
@@ -200,6 +227,7 @@ MAKE_ARGS=(
   STRIP=llvm-strip
   CROSS_COMPILE=aarch64-linux-gnu-
   CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+  DTC_EXT="$DTC_EXT"
   BRAND_SHOW_FLAG=oneplus
 )
 
@@ -258,6 +286,8 @@ AK3_SHA=${AK3_SHA}
 AK3_SHORT_SHA=${AK3_SHA:0:12}
 CLANG_RELEASE=${CLANG_RELEASE}
 CLANG_VERSION="${CLANG_VER}"
+DTC_EXT=${DTC_EXT}
+DTC_VERSION="${DTC_VERSION}"
 KERNEL_LOCALVERSION=${KERNEL_LOCALVERSION}
 BUILD_USER=${KBUILD_BUILD_USER}
 BUILD_HOST=${KBUILD_BUILD_HOST}
